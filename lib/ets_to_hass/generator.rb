@@ -6,10 +6,12 @@ require 'yaml'
 require 'json'
 require 'logger'
 require 'fileutils'
+require 'stringio'
+require 'openssl'
+require 'base64'
+require 'io/console'
 require 'ets_to_hass/string_colors'
 require 'ets_to_hass/info'
-require 'io/console'
-require 'base64'
 
 module EtsToHass
   # Import ETS project file and generate configuration for Home Assistant and KNXWeb
@@ -70,9 +72,7 @@ module EtsToHass
       @logger.level = @opts.key?(:trace) ? @opts[:trace] : Logger::INFO
       @logger.debug("options: #{@opts}")
       # read .knxproj file xml into project variable
-      # project = @opts.key?(:password) ? read_file(file, password: @opts[:password]) : read_file(file)
       project = read_file(file)
-
       # find out address style
       proj_info = self.class.dig_xml(project[:info], %w[Project ProjectInformation])
       @group_addr_style = (@opts[:addr] || proj_info['GroupAddressStyle']).to_sym
@@ -106,7 +106,9 @@ module EtsToHass
       GROUP_ADDRESS_PARSERS[@group_addr_style].call(group_address.to_i).freeze
     end
 
-    def read_file(zip_path, password: '')
+    # Read project.xml and 0.xml, from the archive itself, or from the inner archive of a protected project (asks the password)
+    # @return Hash {info: xml data, data: xml data}
+    def read_file(zip_path)
       project_data = nil
       zero_data = nil
 
@@ -173,6 +175,8 @@ module EtsToHass
       project
     end
 
+    # Read project.xml and 0.xml in the inner archive of a protected project
+    # @return Array [project.xml, 0.xml], nil for a file not found
     def read_two_from_inner_zip(bytes, decrypter:, need_project:, need_zero:)
       proj = nil
       zero = nil
@@ -195,9 +199,8 @@ module EtsToHass
       [proj, zero]
     end
 
+    # ETS6 derives the password of the archive from the UTF-16LE bytes of the entered password
     def ets6_encrypt_password(password_utf8)
-      # ETS6 derives from UTF-16LE bytes of the entered password
-
       utf16le_bytes = password_utf8.encode('UTF-16LE')
       key = OpenSSL::KDF.pbkdf2_hmac(
         utf16le_bytes,

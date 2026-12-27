@@ -8,10 +8,11 @@ begin
   require 'ets_to_hass/string_colors'
   require 'ets_to_hass/generator'
   require 'getoptlong'
-  # to enable packagin to exe (sub dependencies that get not recognized by ocran)
-  require 'matrix'
-  require 'rake'
-  require 'yaml'
+  # the build of the Windows .exe (OCRAN) does not detect these indirect dependencies
+  if defined?(Ocran)
+    require 'matrix'
+    require 'rake'
+  end
 rescue LoadError => e
   puts(e.backtrace.join("\n"))
   puts("Missing gems (#{e}): read the manual: execute:")
@@ -28,7 +29,6 @@ gene_formats = (EtsToHass::Generator.instance_methods - EtsToHass::Generator.sup
 
 opts = GetoptLong.new(
   ['--help', '-h', GetoptLong::NO_ARGUMENT],
-  # ['--password', '-p', GetoptLong::REQUIRED_ARGUMENT],
   ['--ha-knx', '-k', GetoptLong::NO_ARGUMENT],
   ['--sort-by-name', '-r', GetoptLong::NO_ARGUMENT],
   ['--full-name', '-n', GetoptLong::NO_ARGUMENT],
@@ -72,11 +72,9 @@ opts.each do |opt, arg|
             one of debug, info, warn, error
 
           --output [file]
-            add room name in object name
+            write result to this file (folder is created if needed), default: standard output
     END_OF_MANUAL
     Process.exit(1)
-  # when '--password'
-  #   options[:password] = arg
   when '--fix'
     options[:specific] = arg
   when '--format'
@@ -104,22 +102,13 @@ if ARGV.length != 1
   Process.exit(1)
 end
 
-# TheFelix93 fix to create folder of path of not existing.
-
-# output_file =
-#   if options[:output]
-#     File.open(options[:output], 'w')
-#   else
-#     $stdout
-#   end
-
-path = options[:output]
-output_file = if path && !path.empty?
-                FileUtils.mkdir_p(File.dirname(path))
-                File.open(path, 'w')
-              else
-                $stdout
-              end
+output_file =
+  if options[:output].to_s.empty?
+    $stdout
+  else
+    FileUtils.mkdir_p(File.dirname(options[:output]))
+    File.open(options[:output], 'w')
+  end
 project_file_path = ARGV.shift
 
 # read and parse ETS file
