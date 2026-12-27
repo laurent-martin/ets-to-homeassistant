@@ -8,8 +8,9 @@ In theory ETS6 projects are fully supported, but I only test a small project wit
 
 Now with GUI and prebuilt .exe files to enable usage without Ruby dev-env on Windows
 
-Important: All files and the folder structure is needed so just download whole repo as zip and extract it where you want.
-Exe files can be found in `/bin`: they are not part of the Ruby gem.
+Important: All files and the folder structure is needed so just download `ets-to-homeassistant-windows.zip` from the [latest release](https://github.com/laurent-martin/ets-to-homeassistant/releases/latest) and extract it where you want.
+Exe files can be found in `/bin` of this archive: they are not part of the Ruby gem.
+They are not signed: Windows may show a warning at the first start.
 If you want to execute the command via the GUI you need to run `EtsToHassTheFelix93GUI.exe`.
 The exe files must stay in the bin folder for relative pathing.
 ![ETS to Homeassistant GUI ](../images/TheFelix93/EtsToHassTheFelix93GUI.jpg)

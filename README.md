@@ -32,7 +32,7 @@ By default, this tool creates lights, covers and switches (sockets).
 [TheFelix93](https://github.com/TheFelix93/ets-to-homeassistant) contributed a much more complete [custom method](#custom-method), configured with patterns, and a GUI for Windows:
 
 * RGB and tunable white lights, shutters with angle, climate, sensors, binary sensors, switches, numbers
-* Prebuilt `.exe` files for Windows: no Ruby environment needed
+* Prebuilt `.exe` files for Windows, in the [latest release](https://github.com/laurent-martin/ets-to-homeassistant/releases/latest): no Ruby environment needed
 
 Read **[docs/TheFelix93.md](docs/TheFelix93.md)** to use it.
 

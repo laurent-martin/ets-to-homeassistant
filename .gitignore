@@ -1,6 +1,7 @@
 /private/
 /tmp/
 *.gem
+/bin/*.exe
 .vscode
 /Gemfile.lock
 /.bundle/

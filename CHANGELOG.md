@@ -2,6 +2,8 @@
 
 * 0.2.1
 
+  * New Features:
+    * the `.exe` files for Windows are built by GitHub Actions and attached to the release, no longer in the repository
   * Issues Fixed:
     * custom method `TheFelix93.rb`: a function with a group address without datapoint type no longer stops the tool, the address is ignored (issue 27)
 
