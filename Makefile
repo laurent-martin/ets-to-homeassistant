@@ -55,7 +55,7 @@ clean:: clean_gems_installed
 clean_gems_installed:
 	rm -f $(DIR_TOP).gems_checked $(DIR_TOP)Gemfile.lock
 
-all:: $(DIR_TOP).gems_checked doc signed_gem
+all:: $(DIR_TOP).gems_checked signed_gem
 clean::
 	rm -fr $(DIR_TMP)
 	rm -f Gemfile.lock
@@ -124,7 +124,7 @@ show-cert:
 check-cert-key: $(DIR_TMP).exists gem_check_signing_key
 	@cert_chain=$(DIR_TOP)$$(sed -nEe "s/ *spec.cert_chain.+'(.+)'.*/\1/p" < $(GEMSPEC))&&\
 	openssl x509 -noout -pubkey -in $$cert_chain > $(DIR_TMP)cert.pub
-	@openssl rsa -pubout -passin pass:_value_ -in $$SIGNING_KEY > $(DIR_TMP)sign.pub
+	@openssl rsa -pubout -passin 'pass:<PASSWORD>' -in $$SIGNING_KEY > $(DIR_TMP)sign.pub
 	@if cmp -s $(DIR_TMP)cert.pub $(DIR_TMP)sign.pub;then echo "Ok: certificate and key match";else echo "Error: certificate and key do not match" 1>&2;exit 1;fi
 ##################################
 # Gem publish

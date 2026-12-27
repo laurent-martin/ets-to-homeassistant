@@ -32,24 +32,20 @@ Gem::Specification.new do |spec|
   spec.require_paths = ['lib']
   spec.bindir        = 'bin'
   # list git files from specified location in root folder of project (this gemspec is in project root folder)
-  spec.files = Dir.chdir(File.dirname(gemspec_file)) { `git ls-files -z lib bin *.md`.split("\x0") }
-  # specify executable names: must be after lines defining: spec.bindir and spec.files
-  spec.executables = spec.files.grep(/^#{spec.bindir}/) { |f| File.basename(f) }
+  # only the command line tool: the Windows GUI and the .exe files in bin are not part of the gem
+  spec.files = Dir.chdir(File.dirname(gemspec_file)) { `git ls-files -z lib bin/ets_to_hass *.md`.split("\x0") }
+  spec.executables = ['ets_to_hass']
   spec.cert_chain  = ['certs/gem-public-cert.pem']
   spec.signing_key = File.expand_path(ENV.fetch('SIGNING_KEY')) if ENV.key?('SIGNING_KEY')
-  spec.required_ruby_version = '>= 2.7'
+  spec.required_ruby_version = '>= 3.0'
   # dependency gems for runtime
   spec.add_runtime_dependency('base64', '~> 0.3.0')
-  spec.add_runtime_dependency('clipboard', '~> 2.0.0')
-  spec.add_runtime_dependency('csv')
-  spec.add_runtime_dependency('ffi', '~> 1.9')
-  spec.add_runtime_dependency('getoptlong')
-  spec.add_runtime_dependency('glimmer-dsl-libui', '~> 0.12.8')
+  spec.add_runtime_dependency('getoptlong', '~> 0.2')
+  spec.add_runtime_dependency('logger', '~> 1.5')
   spec.add_runtime_dependency('rubyzip', '~> 3.1')
   spec.add_runtime_dependency('xml-simple', '~> 1.0')
-
   # development gems
-  spec.add_development_dependency('bundler', '~> 2.0')
+  spec.add_development_dependency('bundler', '>= 2.0')
   spec.add_development_dependency('debug', '~> 1.9')
   spec.add_development_dependency('rake', '~> 13.0')
   spec.add_development_dependency('reek', '~> 6.1.0')
