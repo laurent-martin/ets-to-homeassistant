@@ -1,0 +1,5 @@
+# The certificate that signs the gem is public: it holds no private key.
+- paths:
+    - "certs/gem-public-cert.pem"
+  secret_types:
+    - "certificate"
