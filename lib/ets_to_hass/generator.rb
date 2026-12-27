@@ -28,7 +28,8 @@ module EtsToHass
     # map index parsed from "FT-x" to recognizable identifier
     ETS_FUNCTIONS_INDEX_TO_NAME =
       %i[custom switchable_light dimmable_light sun_protection heating_radiator heating_floor
-         dimmable_light sun_protection heating_switching_variable heating_continuous_variable].freeze
+         dimmable_light sun_protection heating_switching_variable heating_continuous_variable
+         switchable_socket].freeze
     private_constant :ETS_EXT, :ETS_FUNCTIONS_INDEX_TO_NAME
 
     # class methods
@@ -49,10 +50,11 @@ module EtsToHass
       end
 
       def function_type_to_name(ft_type)
-        m = ft_type.match(/^FT-([0-9])$/)
+        m = ft_type.match(/^FT-([0-9]+)$/)
         raise "ERROR: Unknown function type: #{ft_type}" if m.nil?
 
-        ETS_FUNCTIONS_INDEX_TO_NAME[m[1].to_i]
+        # a type added by a later version of ETS keeps its ETS name: reported and skipped when generating
+        ETS_FUNCTIONS_INDEX_TO_NAME[m[1].to_i] || ft_type.to_sym
       end
 
       def specific_defined?
@@ -292,6 +294,7 @@ module EtsToHass
       case ets_func[:type]
       when :switchable_light, :dimmable_light then 'light'
       when :sun_protection then 'cover'
+      when :switchable_socket then 'switch'
       when :custom, :heating_continuous_variable, :heating_floor, :heating_radiator, :heating_switching_variable
         @logger.warn("#{ets_func[:room].red} #{ets_func[:name].green} function type #{ets_func[:type].to_s.blue} not implemented")
         nil

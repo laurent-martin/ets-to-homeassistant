@@ -9,7 +9,7 @@
 >
 > This tool is still useful if you:
 >
-> - have no functions in your ETS project, only group addresses,
+> - have no functions in your ETS project, only group addresses that a small script can group by their names or numbers (see [Custom method](#custom-method)),
 > - want a YAML configuration, or
 > - need custom rules, for example for special covers or sensors.
 >
@@ -28,7 +28,7 @@ Password protected projects are supported: the tool asks for the password.
 
 ## Lights, covers, climate, sensors: the method of TheFelix93
 
-By default, this tool creates lights and covers.
+By default, this tool creates lights, covers and switches (sockets).
 [TheFelix93](https://github.com/TheFelix93/ets-to-homeassistant) contributed a much more complete [custom method](#custom-method), configured with patterns, and a GUI for Windows:
 
 * RGB and tunable white lights, shutters with angle, climate, sensors, binary sensors, switches, numbers
@@ -211,7 +211,7 @@ In ETS, for each **KNX Group Address**, make sure to define the **KNX Data Point
 ![datapoint in group address](images/ets5_datapoint.png)
 
 **ETS Building Information** and **ETS Function** are used to generate HA devices.
-If the ETS project has no **ETS Building Information**, then the tool will create one **HA Device** per **KNX Group Address**.
+If the ETS project has no **ETS Function**, then the result is empty (`--- {}`): create functions in ETS, or use option `--fix`, see [Custom method](#custom-method).
 
 In the following screenshot, note that both **KNX Group Address** and **ETS Function** are created.
 
@@ -231,6 +231,7 @@ The type of **ETS Function** is identified by a name (in ETS project file it is 
 * `:heating_floor`
 * `:heating_switching_variable`
 * `:heating_continuous_variable`
+* `:switchable_socket`
 
 ## Custom method
 
@@ -279,8 +280,3 @@ Support is dropped for the moment, until needed, but it is close enough to HA.
 ## Reporting issues
 
 Include the version of ETS used and logs.
-
-## TODO
-
-One possibility would be to add extra information in the description of the group address and/or function in ETS, and then parse it in the tool.
-For example, as YAML format.

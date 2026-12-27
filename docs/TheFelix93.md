@@ -40,7 +40,7 @@ These patterns can be configured to your needs. Any pattern must be unique in it
 * KNX integrators and end-users with access to the ETS project and knowledge about using ETS.
 * Small to no knowledge of programming to change the script settings
 * Small knowledge of command line usage, to run the script and read the output log.
-* Ruby development environment
+* Ruby development environment (not needed with the `.exe` files)
 * Just read the how-to!
 
 ## How to use
