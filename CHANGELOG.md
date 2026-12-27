@@ -1,5 +1,10 @@
 # Changes (Release notes)
 
+* 0.2.1
+
+  * Issues Fixed:
+    * custom method `TheFelix93.rb`: a function with a group address without datapoint type no longer stops the tool, the address is ignored (issue 27)
+
 * 0.2
 
   * New Features:

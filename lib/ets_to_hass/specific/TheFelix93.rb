@@ -99,7 +99,8 @@ def fix_objects(generator)
 
 	generator.all_object_ids.each do |obj_id|
 		object = generator.object(obj_id)
-		group_ids = object_ga_ids(obj_id)
+		# ignore group addresses without datapoint type: they are not loaded, the tool reports them
+		group_ids = object_ga_ids(obj_id).select { |ga_id| generator.group_address_data(ga_id) }
 		# set name as function + room + floor if available and activated
 		if ENTITY_NAME_WITH_FLOOR && object[:floor] then
 			object[:ha]['name'] = "#{object[:name]} #{object[:room]} #{object[:floor]}" 

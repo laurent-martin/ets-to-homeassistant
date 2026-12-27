@@ -43,15 +43,13 @@ jobs:
           bundle install
           gem install --no-document ocran -v 1.5.1
 
-      # The custom method fails on a function that has a group address without datapoint type (issue 27):
-      # the exit status is part of the result, the executable must do the same as Ruby
       - name: Generate the reference results with Ruby
         run: |
           mkdir -p test/ruby test/exe
           for p in examples/*.knxproj; do
             n=$(basename "$p" .knxproj)
             bundle exec ruby bin/ets_to_hass "$p" > "test/ruby/$n.yaml"
-            bundle exec ruby bin/ets_to_hass --fix lib/ets_to_hass/specific/TheFelix93.rb "$p" > "test/ruby/$n.felix.yaml" || echo "exit status $?" >> "test/ruby/$n.felix.yaml"
+            bundle exec ruby bin/ets_to_hass --fix lib/ets_to_hass/specific/TheFelix93.rb "$p" > "test/ruby/$n.felix.yaml"
             bundle exec ruby bin/ets_to_hass --fix lib/ets_to_hass/specific/generic.rb "$p" > "test/ruby/$n.generic.yaml"
           done
 
@@ -85,7 +83,7 @@ jobs:
           for p in examples/*.knxproj; do
             n=$(basename "$p" .knxproj)
             bin/ets_to_hass.exe "$p" > "test/exe/$n.yaml"
-            bin/ets_to_hass.exe --fix lib/ets_to_hass/specific/TheFelix93.rb "$p" > "test/exe/$n.felix.yaml" || echo "exit status $?" >> "test/exe/$n.felix.yaml"
+            bin/ets_to_hass.exe --fix lib/ets_to_hass/specific/TheFelix93.rb "$p" > "test/exe/$n.felix.yaml"
             bin/ets_to_hass.exe --fix "test/new_$n.rb" "$p" > "test/exe/$n.generic.yaml"
           done
           diff -r test/ruby test/exe
