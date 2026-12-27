@@ -1,0 +1,139 @@
+# Build the Windows executables of folder bin with OCRAN: command line tool, and GUI of TheFelix93.
+# Manual start only. The result is an artifact of the run: nothing is published in a release.
+name: Windows executables
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag or branch to build"
+        required: true
+        default: "master"
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  BUNDLE_WITH: gui
+  BUNDLE_WITHOUT: development
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          ruby-version: "3.4"
+
+      - name: Install gems
+        run: |
+          bundle install
+          gem install --no-document ocran -v 1.5.1
+
+      # The custom method fails on a function that has a group address without datapoint type (issue 27):
+      # the exit status is part of the result, the executable must do the same as Ruby
+      - name: Generate the reference results with Ruby
+        run: |
+          mkdir -p test/ruby test/exe
+          for p in examples/*.knxproj; do
+            n=$(basename "$p" .knxproj)
+            bundle exec ruby bin/ets_to_hass "$p" > "test/ruby/$n.yaml"
+            bundle exec ruby bin/ets_to_hass --fix lib/ets_to_hass/specific/TheFelix93.rb "$p" > "test/ruby/$n.felix.yaml" || echo "exit status $?" >> "test/ruby/$n.felix.yaml"
+            bundle exec ruby bin/ets_to_hass --fix lib/ets_to_hass/specific/generic.rb "$p" > "test/ruby/$n.generic.yaml"
+          done
+
+      # OCRAN runs the script to find what it needs: generic.rb is only copied by the tool, so it is given here
+      - name: Build the command line tool
+        run: |
+          rm -f bin/*.exe
+          ruby -S ocran bin/ets_to_hass lib/ets_to_hass/specific/generic.rb --console --output bin/ets_to_hass.exe
+
+      # The window would block the build: it is not opened when OCRAN runs the script
+      - name: Build the GUI
+        run: |
+          ruby -e '
+            file = "bin/EtsToHassTheFelix93GUI.rbw"
+            code = File.binread(file)
+            code.sub!(/^EtsToHassApp\.new\.launch(?=\s*\z)/, "EtsToHassApp.new.launch unless defined?(Ocran)") || abort("launch not found in #{file}")
+            File.binwrite(file, code)'
+          ruby -S ocran bin/EtsToHassTheFelix93GUI.rbw --windows --gem-full=glimmer,glimmer-dsl-libui,libui --output bin/EtsToHassTheFelix93GUI.exe
+
+      # Without Ruby in the path. The template of option --fix must come from the executable.
+      - name: Test the command line tool
+        run: |
+          printf '%s\n' \
+            'def fix_objects(_generator)' \
+            '  OpenSSL::KDF.pbkdf2_hmac("a", salt: "b", iterations: 1000, length: 32, hash: "sha256")' \
+            '  OpenSSL::Cipher.new("aes-256-ctr").encrypt' \
+            '  warn("openssl ok")' \
+            'end' > test/openssl.rb
+          export PATH="/usr/bin:/c/Windows/System32:/c/Windows"
+          if command -v ruby; then echo "ruby still in the path"; exit 1; fi
+          for p in examples/*.knxproj; do
+            n=$(basename "$p" .knxproj)
+            bin/ets_to_hass.exe "$p" > "test/exe/$n.yaml"
+            bin/ets_to_hass.exe --fix lib/ets_to_hass/specific/TheFelix93.rb "$p" > "test/exe/$n.felix.yaml" || echo "exit status $?" >> "test/exe/$n.felix.yaml"
+            bin/ets_to_hass.exe --fix "test/new_$n.rb" "$p" > "test/exe/$n.generic.yaml"
+          done
+          diff -r test/ruby test/exe
+          grep -q "name:" test/exe/Style1.yaml
+          bin/ets_to_hass.exe --fix test/openssl.rb examples/Style1.knxproj 2>&1 > /dev/null | grep "openssl ok"
+          wc -l test/exe/*
+
+      - name: Open the GUI and take a screenshot
+        shell: pwsh
+        run: |
+          $env:PATH = "C:\Windows\System32;C:\Windows"
+          $gui = Start-Process -FilePath "bin\EtsToHassTheFelix93GUI.exe" -PassThru
+          $window = $null
+          foreach ($i in 1..30) {
+            Start-Sleep -Seconds 1
+            $window = Get-Process | Where-Object { $_.MainWindowTitle -and $_.Path -like "*ocran*" }
+            if ($window -or $gui.HasExited) { break }
+          }
+          Start-Sleep -Seconds 2
+          Get-Process | Where-Object MainWindowTitle | Format-Table Id, ProcessName, MainWindowTitle, Path
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $image = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+          [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+          $image.Save("$PWD\test\gui.png")
+          if (-not $window) { throw "The GUI did not open a window" }
+          $window | Stop-Process
+
+      - name: Upload the screenshot
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gui-screenshot
+          path: test/gui.png
+          if-no-files-found: warn
+
+      # The GUI expects folders bin and lib side by side
+      - name: Assemble the files
+        run: |
+          mkdir -p dist/bin dist/lib/ets_to_hass
+          cp bin/*.exe dist/bin/
+          cp -R lib/ets_to_hass/specific dist/lib/ets_to_hass/
+          cp -R README.md CHANGELOG.md LICENSE docs images examples dist/
+          (cd dist && sha256sum bin/*.exe) | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the executables
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ets-to-homeassistant-windows
+          path: dist
+          if-no-files-found: error
